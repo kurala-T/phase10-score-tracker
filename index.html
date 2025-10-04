@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phase 10 Score Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* New Background Animation Code */
+        @keyframes colorShift {
+            0% { background-color: #007bff; } /* Blue */
+            25% { background-color: #dc3545; } /* Red */
+            50% { background-color: #28a745; } /* Green */
+            75% { background-color: #ffc107; } /* Yellow */
+            100% { background-color: #007bff; } /* Return to Blue */
+        }
+
+        /* Keyframes for the primary color animation */
+        @keyframes primaryColorShift {
+            0% { --primary-color: #007bff; } /* Blue */
+            25% { --primary-color: #dc3545; } /* Red */
+            50% { --primary-color: #28a745; } /* Green */
+            75% { --primary-color: #ffc107; } /* Yellow */
+            100% { --primary-color: #007bff; } /* Return to Blue */
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f4f8; /* Fallback color */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+            color: #333;
+
+            /* Apply both animations to the body */
+            animation: colorShift 30s infinite, primaryColorShift 30s infinite;
+        }
+
+        .container {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 1000px;
+            z-index: 2; /* Ensure panels are above background */
+        }
+        .panel {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            /* Use the custom property for the linear gradient */
+            background: linear-gradient(90deg, var(--primary-color), #00c6d7);
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+        }
+        h1, h2 {
+            /* Use the custom property for the heading color */
+            color: var(--primary-color);
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        h1 {
+            font-size: 2.5em;
+        }
+        h2 {
+            font-size: 1.8em;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            font-size: 1em;
+            margin-right: 15px;
+            flex: 1.5;
+            font-weight: 600;
+            color: #555;
+        }
+        .input-group input[type="text"],
+        .input-group input[type="number"],
+        .input-group select {
+            flex: 2;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            /* Use the custom property for the focus color */
+            border-color: var(--primary-color);
+            /* Make the box shadow color-shifting as well */
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 40%, transparent);
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            /* Use the custom property for the button background */
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+        button:hover {
+            /* Make the hover color a darker version of the animated primary color */
+            background: color-mix(in srgb, var(--primary-color) 85%, black);
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        #scoreResult {
+            margin-top: 30px;
+            font-size: 2em;
+            font-weight: 700;
+            color: #28a745;
+            min-height: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #playerList {
+            text-align: left;
+            margin-top: 25px;
+        }
+        #playerList ul {
+            list-style: none;
+            padding: 0;
+        }
+        #playerList li {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /* Use the custom property for the list item border */
+            border-left: 5px solid var(--primary-color);
+            animation: slideIn 0.4s ease forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .player-score {
+            font-weight: 700;
+            color: #00c6d7;
+            font-size: 1.2em;
+        }
+        #error-message, #player-add-message {
+            color: #dc3545;
+            font-weight: 600;
+            margin-bottom: 10px;
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .reset-score-btn {
+            background-color: #ffe5e5;
+            color: #d9534f;
+            padding: 8px 15px;
+            font-size: 0.8em;
+            border-radius: 8px;
+            border: 1px solid #d9534f;
+            margin-left: 10px;
+            width: auto;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+        .reset-score-btn:hover {
+            background-color: #d9534f;
+            color: #fff;
+        }
+        #resetBtn {
+            background-color: #e9ecef;
+            color: #6c757d;
+            border: 1px solid #ced4da;
+        }
+        #resetBtn:hover {
+            background-color: #ced4da;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel">
+        <h1>Phase 10 Score Tracker</h1>
+        <h2>Add a Player</h2>
+        <div id="player-add-message"></div>
+        <div class="input-group">
+            <label for="playerName">Player Name:</label>
+            <input type="text" id="playerName" placeholder="e.g., Alex">
+        </div>
+        <button id="addPlayerBtn">Add Player</button>
+
+        <hr style="border: 0; height: 1px; background: #eee; margin: 30px 0;">
+
+        <h2>Round Score Calculator</h2>
+        <div id="error-message"></div>
+        <div class="input-group">
+            <label for="cards1_9">Cards 1-9 (5 pts):</label>
+            <input type="number" id="cards1_9" min="0">
+        </div>
+        <div class="input-group">
+            <label for="cards10_12">Cards 10-12 (10 pts):</label>
+            <input type="number" id="cards10_12" min="0">
+        </div>
+        <div class="input-group">
+            <label for="skips">Skip Cards (15 pts):</label>
+            <input type="number" id="skips" min="0">
+        </div>
+        <div class="input-group">
+            <label for="wilds">Wild Cards (25 pts):</label>
+            <input type="number" id="wilds" min="0">
+        </div>
+        <button id="calculateBtn">Calculate Round Score</button>
+        <div id="scoreResult"></div>
+
+        <div class="input-group" style="margin-top: 20px;">
+            <label for="playerSelect">Add Score to:</label>
+            <select id="playerSelect"></select>
+        </div>
+        <button id="saveScoreBtn" disabled>Save Score</button>
+        <button id="resetBtn">Reset Game</button>
+    </div>
+
+    <div class="panel">
+        <h2>Game Leaderboard</h2>
+        <div id="playerList">
+            <p style="text-align: center;">Add players to start tracking scores.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // A temporary database object to hold player names and their scores
+    let players = {};
+    let currentRoundScore = 0;
+
+    // Get HTML elements by their IDs
+    const playerNameInput = document.getElementById('playerName');
+    const addPlayerBtn = document.getElementById('addPlayerBtn');
+    const playerSelect = document.getElementById('playerSelect');
+    const playerListDiv = document.getElementById('playerList');
+    const cards1_9 = document.getElementById('cards1_9');
+    const cards10_12 = document.getElementById('cards10_12');
+    const skips = document.getElementById('skips');
+    const wilds = document.getElementById('wilds');
+    const calculateBtn = document.getElementById('calculateBtn');
+    const saveScoreBtn = document.getElementById('saveScoreBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const scoreResult = document.getElementById('scoreResult');
+    const errorMessageDiv = document.getElementById('error-message');
+    const playerAddMessageDiv = document.getElementById('player-add-message');
+
+    // Add a new player to the game
+    const addPlayer = () => {
+        const name = playerNameInput.value.trim();
+        const playerCount = Object.keys(players).length;
+
+        playerAddMessageDiv.textContent = ''; // Clear previous messages
+
+        if (playerCount >= 6) {
+            playerAddMessageDiv.textContent = 'Maximum of 6 players reached.';
+            return;
+        }
+
+        if (name && !players[name]) {
+            players[name] = 0; // Initialize score to 0
+            playerNameInput.value = ''; // Clear the input field
+            renderPlayers();
+        }
+    };
+
+    // Calculate the round's score based on the cards entered
+    const calculateScore = () => {
+        // Clear any previous error message
+        errorMessageDiv.textContent = '';
+        
+        // Get values and use 0 if the input is blank
+        const num1_9 = cards1_9.value === '' ? 0 : parseInt(cards1_9.value);
+        const num10_12 = cards10_12.value === '' ? 0 : parseInt(cards10_12.value);
+        const numSkips = skips.value === '' ? 0 : parseInt(skips.value);
+        const numWilds = wilds.value === '' ? 0 : parseInt(wilds.value);
+        
+        // New validation rules for Wilds and Skips
+        if (numSkips > 4) {
+            errorMessageDiv.textContent = `Error: Cannot enter more than 4 Skip cards.`;
+            saveScoreBtn.disabled = true;
+            scoreResult.textContent = '';
+            return;
+        }
+        
+        if (numWilds > 8) {
+            errorMessageDiv.textContent = `Error: Cannot enter more than 8 Wild cards.`;
+            saveScoreBtn.disabled = true;
+            scoreResult.textContent = '';
+            return;
+        }
+
+        const totalCards = num1_9 + num10_12 + numSkips + numWilds;
+
+        // Existing validation: The total number of cards cannot exceed 10.
+        if (totalCards > 10) {
+            errorMessageDiv.textContent = `Error: Total cards (${totalCards}) cannot exceed 10.`;
+            saveScoreBtn.disabled = true;
+            scoreResult.textContent = '';
+            return; // Stop the function here
+        }
+        
+        // Correctly calculate the score based on official point values
+        currentRoundScore = (num1_9 * 5) + (num10_12 * 10) + (numSkips * 15) + (numWilds * 25);
+        scoreResult.textContent = `Round Score: ${currentRoundScore}`;
+        
+        // Only enable the Save button if there are at least 2 players
+        if (Object.keys(players).length >= 2) {
+            saveScoreBtn.disabled = false;
+        } else {
+            errorMessageDiv.textContent = 'You need at least 2 players to save a score.';
+            saveScoreBtn.disabled = true;
+        }
+    };
+
+    // Save the calculated score to the selected player
+    const saveScore = () => {
+        const selectedPlayer = playerSelect.value;
+        if (selectedPlayer && players.hasOwnProperty(selectedPlayer)) {
+            players[selectedPlayer] += currentRoundScore;
+            renderPlayers();
+            // Reset calculator inputs after saving to be blank
+            cards1_9.value = '';
+            cards10_12.value = '';
+            skips.value = '';
+            wilds.value = '';
+            scoreResult.textContent = '';
+            currentRoundScore = 0;
+            saveScoreBtn.disabled = true;
+            errorMessageDiv.textContent = '';
+        }
+    };
+
+    // Reset a single player's score to 0
+    const resetPlayerScore = (playerName) => {
+        if (players.hasOwnProperty(playerName)) {
+            players[playerName] = 0;
+            renderPlayers();
+        }
+    };
+
+    // Render the list of players and their scores
+    const renderPlayers = () => {
+        const playerNames = Object.keys(players).sort((a, b) => players[a] - players[b]);
+        
+        // Update the leaderboard
+        if (playerNames.length === 0) {
+            playerListDiv.innerHTML = '<p style="text-align: center;">Add players to start tracking scores.</p>';
+        } else {
+            const listItems = playerNames.map(name => 
+                `<li>${name}: <span class="player-score">${players[name]}</span> <button class="reset-score-btn" data-player-name="${name}">Reset Score</button></li>`
+            ).join('');
+            playerListDiv.innerHTML = `<ul>${listItems}</ul>`;
+        }
+
+        // Update the player dropdown for scoring
+        playerSelect.innerHTML = playerNames.map(name => `<option value="${name}">${name}</option>`).join('');
+
+        // Disable add player button if max players reached
+        if (playerNames.length >= 6) {
+            addPlayerBtn.disabled = true;
+            playerNameInput.disabled = true;
+        } else {
+            addPlayerBtn.disabled = false;
+            playerNameInput.disabled = false;
+        }
+    };
+
+    // Reset the game
+    const resetGame = () => {
+        players = {};
+        currentRoundScore = 0;
+        renderPlayers();
+        cards1_9.value = '';
+        cards10_12.value = '';
+        skips.value = '';
+        wilds.value = '';
+        scoreResult.textContent = '';
+        saveScoreBtn.disabled = true;
+        errorMessageDiv.textContent = '';
+        playerAddMessageDiv.textContent = '';
+    };
+
+    // Add event listeners to the buttons
+    addPlayerBtn.addEventListener('click', addPlayer);
+    calculateBtn.addEventListener('click', calculateScore);
+    saveScoreBtn.addEventListener('click', saveScore);
+    resetBtn.addEventListener('click', resetGame);
+    playerNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            addPlayer();
+        }
+    });
+
+    // Delegated event listener for dynamically created "Reset Score" buttons
+    playerListDiv.addEventListener('click', (e) => {
+        if (e.target.classList.contains('reset-score-btn')) {
+            const playerName = e.target.dataset.playerName;
+            resetPlayerScore(playerName);
+        }
+    });
+
+    // Initial render
+    renderPlayers();
+</script>
+
+</body>
+</html>
